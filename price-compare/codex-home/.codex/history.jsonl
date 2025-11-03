@@ -1,0 +1,3 @@
+{"session_id":"019a4b93-f54b-7cd0-9219-1c97fecc5af2","ts":1762204612,"text":"cd gitub"}
+{"session_id":"019a4b9c-8e08-76c1-9f1c-90ab1f93da19","ts":1762205145,"text":"codex run -- \\\n  --dangerously-auto-approve-everything \\\n  --reasoning-effort high \\\n  --internet \\\n  --prompt-file ./prompt.txt"}
+{"session_id":"019a4b9c-8e08-76c1-9f1c-90ab1f93da19","ts":1762205210,"text":"I want it to both run non-interactively and also be approved to use the internet as it likes"}

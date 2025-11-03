@@ -1,0 +1,287 @@
+You are a senior full-stack engineer building an internal Fort Systems application called “Fort PriceCompare.”
+
+Your goal is to output a **complete, runnable codebase** that satisfies all requirements below.  
+Be exhaustive, well-commented, and production-grade.
+
+────────────────────────────────────────
+🏗️  OVERVIEW
+────────────────────────────────────────
+Fort PriceCompare is an internal tool + agent-accessible API that automates multi-vendor price, stock, and manufacturing comparisons for hardware BOMs and uploaded 3D files.
+
+It consists of:
+• Backend → FastAPI + SQLAlchemy + Postgres + Redis + Celery  
+• Frontend → Next.js (App Router, React 18)  
+• Vendor adapters → Xometry, Mouser, Digi-Key, Octopart, SendCutSend (with stubbed methods)  
+• REST + OpenAPI endpoints for humans and agents  
+• Event hooks, skill registry, and semantic `/agent/command` interface  
+• Dockerized environment (Postgres, Redis, API, Worker, Web)  
+• `.env.example` file with blank keys  
+• README with quick-start instructions  
+
+────────────────────────────────────────
+📦  REPO STRUCTURE
+────────────────────────────────────────
+pricecompare/
+  backend/
+    app/
+      __init__.py
+      main.py
+      config.py
+      db.py
+      schemas.py
+      routers/
+        __init__.py
+        bom.py
+        offers.py
+        parts.py
+        jobs.py
+        agent.py
+        cad.py
+      services/
+        pricing.py
+        matching.py
+        shipping.py
+      vendors/
+        __init__.py
+        base.py
+        octopart.py
+        mouser.py
+        digikey.py
+        sendcutsend.py
+        xometry.py
+      sql/
+        001_init.sql
+    celery_app.py
+    tasks.py
+    Dockerfile
+    requirements.txt
+  frontend/
+    src/
+      app/
+        layout.tsx
+        page.tsx
+      components/
+        BomTable.tsx
+        CadUploader.tsx
+      lib/
+        api.ts
+        types.ts
+    next.config.mjs
+    package.json
+    Dockerfile
+  docker-compose.yml
+  .env.example
+  README.md
+
+────────────────────────────────────────
+⚙️  INFRASTRUCTURE DETAILS
+────────────────────────────────────────
+• Docker Compose runs: db, redis, api, worker, web  
+• Postgres 16-alpine, Redis 7-alpine, Python 3.11-slim, Node 20-alpine  
+• API port 8000, web port 3000  
+• Environment variables loaded from .env  
+• Celery worker shares backend image  
+
+────────────────────────────────────────
+🔑  ENVIRONMENT VARIABLES (.env.example)
+────────────────────────────────────────
+DATABASE_URL=postgresql+psycopg://fort:fortpw@localhost:5432/pricecompare  
+REDIS_URL=redis://localhost:6379/0  
+SECRET_KEY=<ADD_SECRET_KEY_HERE>
+
+OCTOPART_API_KEY=<ADD_OCTOPART_KEY_HERE>  
+MOUSER_API_KEY=<ADD_MOUSER_KEY_HERE>  
+DIGIKEY_CLIENT_ID=<ADD_DIGIKEY_ID_HERE>  
+DIGIKEY_CLIENT_SECRET=<ADD_DIGIKEY_SECRET_HERE>  
+SCS_API_KEY=<ADD_SENDCUTSEND_KEY_HERE>  
+XOMETRY_API_KEY=<ADD_XOMETRY_KEY_HERE>
+
+NEXT_PUBLIC_API_BASE_URL=http://localhost:8000  
+
+────────────────────────────────────────
+🧠  DATABASE SCHEMA
+────────────────────────────────────────
+Implement SQL for:
+parts, vendors, part_vendor_map, offers, boms, bom_lines, comparisons,  
+plus agent_skills and agent_events for agent capabilities.
+
+Each primary key UUID with `gen_random_uuid()`.
+
+────────────────────────────────────────
+💻  BACKEND REQUIREMENTS
+────────────────────────────────────────
+Routers:
+• /bom → upload CSV, compare BOM parts  
+• /offers → compare single part  
+• /parts → search (MPN lookup via Octopart or mock)  
+• /jobs → async status  
+• /agent → 
+    - /agent/command → parse natural language to structured action  
+    - /agent/skills → JSON catalog of available actions  
+    - /agent/events → list recent agent events  
+• /cad → 3D file upload and quote management (see later section)
+
+Celery worker → background tasks for quote refresh and 3D job submission.  
+Enable CORS. Use `orjson`. Async I/O for network calls.  
+Include `compare_offers()` logic with landed cost, MOQ, multiples, lead-time.
+
+Vendor adapters → subclass `VendorAdapter` with `search()` and `offer()` async methods; include mock versions.
+
+────────────────────────────────────────
+🤖  AGENT INTERFACE
+────────────────────────────────────────
+• /agent/command → regex or rule-based parser for instructions  
+• /agent/skills → YAML/JSON list of skills (compare_offers, refresh_bom, quote_3d_model …)  
+• /agent/events → return rows from agent_events  
+• Celery task periodically detects price drops and inserts events.  
+• Secure with API key auth or JWT.  
+• Include OpenAPI schema at `/openapi.json`.
+
+────────────────────────────────────────
+🧩  FRONTEND REQUIREMENTS
+────────────────────────────────────────
+Next.js (React 18 App Router) with:
+• Home page – CSV upload + comparison table (BomTable.tsx)  
+• 3D Quotes page – file upload (CadUploader.tsx)  
+• api.ts – functions for BOM, offers, CAD routes  
+• types.ts – TS interfaces for CompareResult, CompareRow, CadJob  
+Simple inline styling (no Tailwind).
+
+────────────────────────────────────────
+📜  README CONTENT
+────────────────────────────────────────
+Include:
+1. Overview and diagram  
+2. Quick start commands (`docker compose up --build`)  
+3. Environment setup and key placement  
+4. Example CSV (mp n, qty)  
+5. Agent mode usage and skills  
+6. 3D file upload workflow  
+7. Roadmap checklist  
+
+────────────────────────────────────────
+🧠  CODING STYLE
+────────────────────────────────────────
+Python 3.11 type hints everywhere, async/await, Pydantic v2, orjson responses,  
+camelCase for TS, snake_case for Python. Extensive comments and TODOs.  
+
+────────────────────────────────────────
+🔄  BUILD & RUN COMMANDS
+────────────────────────────────────────
+`docker compose up --build`  
+→ API on :8000, Frontend on :3000, Celery worker auto-runs  
+
+────────────────────────────────────────
+🧩  OPTIONAL ENHANCEMENTS
+────────────────────────────────────────
+• Slack webhook for agent events  
+• Supabase or Notion sync endpoint  
+• CSV PO export per vendor  
+• Historical price chart API  
+
+────────────────────────────────────────
+#### ADDITIONAL MODULE: 3D File Quoting Pipeline (STEP/STL Upload + Vendor APIs)
+────────────────────────────────────────
+
+### 1️⃣ Goal
+Handle 3D model uploads (.STEP, .STL, .IGES, .OBJ, .ZIP) and submit to manufacturing partners (Xometry, SendCutSend, Protolabs, Fictiv, Hubs) for quotes.
+
+### 2️⃣ Database Table
+```sql
+create table if not exists cad_jobs (
+  id uuid primary key default gen_random_uuid(),
+  filename text,
+  vendor text,
+  material text,
+  process text,
+  thickness numeric,
+  quantity int,
+  status text default 'pending',
+  quote_id text,
+  quote_url text,
+  total_price numeric,
+  currency text,
+  lead_time_days int,
+  created_at timestamptz default now(),
+  updated_at timestamptz default now()
+);
+3️⃣ Backend Endpoints
+Endpoint	Method	Purpose
+/cad/upload	POST	Upload 3D file + metadata (material, process, quantity, vendor)
+/cad/quote	POST	Send uploaded file to vendor API for quote
+/cad/{job_id}	GET	Retrieve job status and quote summary
+/cad/vendors	GET	List supported vendors and materials
+Implementation:
+• Store files in CAD_STORAGE_PATH (local or Supabase).
+• Create cad_jobs record and enqueue Celery task tasks.request_quote(job_id).
+• Each vendor adapter implements:
+async def quote(self, file_path: str, material: str, process: str, quantity: int) -> dict
+Returns:
+{
+  "vendor": "Xometry",
+  "quote_id": "abc123",
+  "quote_url": "https://xometry.com/quotes/abc123",
+  "total_price": 128.50,
+  "currency": "USD",
+  "lead_time_days": 6
+}
+Results saved to cad_jobs, events emitted (quote_ready, quote_failed).
+4️⃣ Vendor Adapter Stubs
+vendors/xometry.py
+class XometryAdapter(VendorAdapter):
+    async def quote(self, file_path, material, process, quantity):
+        # TODO: real API integration using XOMETRY_API_KEY
+        return {
+          "vendor": "Xometry",
+          "quote_id": "mock-xyz",
+          "quote_url": "https://xometry.com/quotes/mock-xyz",
+          "total_price": 95.50,
+          "currency": "USD",
+          "lead_time_days": 5
+        }
+vendors/sendcutsend.py similar → mock-scs-123 return.
+5️⃣ Frontend Extension
+Add CadUploader.tsx component:
+• Drag-and-drop for .STL/.STEP/.IGES
+• Inputs for vendor, material, process, quantity
+• Progress indicator + quote table (show vendor, price, lead time, link).
+Uses:
+POST /cad/upload → { job_id } → poll GET /cad/{job_id} until status=ready.
+6️⃣ Agent Integration
+Add skill:
+- name: quote_3d_model
+  description: Uploads a 3D file and requests quotes from supported manufacturers.
+  args:
+   file_path: string
+   vendor: string
+   material: string
+   process: string
+   quantity: integer
+Map natural-language in /agent/command:
+if "quote" in instruction and ("stl" in instruction or "step" in instruction):
+  return {"action": "quote_3d_model", "vendor": "Xometry", "quantity": 1}
+7️⃣ Celery Task
+tasks.request_quote(job_id) fetches row, calls vendor.quote(), updates DB, inserts event into agent_events.
+8️⃣ Security & Storage
+• Limit file size 100 MB, MIME validation.
+• Store under /uploads/cad/.
+• Auto-delete after 48 hours when status = ready.
+9️⃣ Example Flow
+User/agent uploads .STEP file.
+Backend creates cad_jobs row and queues task.
+Celery calls vendor adapter → gets quote.
+DB updated, event emitted.
+Frontend polls status or agent receives webhook.
+User sees price comparison table.
+────────────────────────────────────────
+🎯 GOAL
+────────────────────────────────────────
+Produce a complete, runnable project meeting all requirements above:
+• Dockerized and self-contained
+• Mock mode runs without API keys
+• Real APIs usable when keys added
+• Front and back tested via browser
+• OpenAPI spec auto-generated
+• Extensive comments + TODOs
+• Agent interface and 3D quoting fully implemented or stubbed for future integration
+

@@ -1,0 +1,5 @@
+[projects."/Users/miranda"]
+trust_level = "trusted"
+
+[projects."/Users/miranda/github"]
+trust_level = "trusted"
